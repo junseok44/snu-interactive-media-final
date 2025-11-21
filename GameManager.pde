@@ -387,9 +387,9 @@ class GameManager {
     if (state != STATE_IDLE && state != STATE_FINAL_RESULT && state != STATE_RULE) {
       drawPlayerScores();
     }
-    // STATE_RULE이 아닐 때 상성표 표시 (오른쪽 하단)
+    // STATE_RULE이 아닐 때 상성표 표시 (오른쪽 하단, 위치 조정)
     if (state != STATE_IDLE && state != STATE_FINAL_RESULT && state != STATE_RULE) {
-      drawRuleChart(width - 150, height - 120, 280, 200);
+      drawRuleChart(width - 150, height - 150, 280, 200);
     }
     
     textAlign(CENTER, CENTER);
@@ -404,13 +404,13 @@ class GameManager {
       case STATE_IDLE:
         textSize(48);
         fill(255);
-        text("the evolution of 가위바위보", width/2, height/2 - 120);
+        text("the evolution of 가위바위보", width/2, height/2 - 150);
         
         // 제목 이외의 모든 설명 텍스트 통일
         textSize(20);
         fill(255);
-        text("플레이어 1과 플레이어 2가\n각각 한 손씩 들어 게임을 시작하세요.", width/2, height/2 - 40);
-        text("⚠ 손바닥이 카메라를 향하도록 손을 들어주세요", width/2, height/2 + 20);
+        text("플레이어 1과 플레이어 2가\n각각 한 손씩 들어 게임을 시작하세요.", width/2, height/2 - 60);
+        text("⚠ 손바닥이 카메라를 향하도록 손을 들어주세요", width/2, height/2 - 10);
         
         // 손 인식 상태 표시 (플레이어 1 오른쪽, 플레이어 2 왼쪽)
         if (currentHands != null) {
@@ -420,9 +420,9 @@ class GameManager {
           float boxSize = 150;
           float spacing = 250;
           
-          // 플레이어 2 (왼쪽)
+          // 플레이어 2 (왼쪽) - 더 아래로 이동
           float p2X = width/2 - spacing;
-          float p2Y = height/2 + 80;
+          float p2Y = height/2 + 100;
           
           // 플레이어 2 박스 테두리
           if (p2Detected) {
@@ -453,9 +453,9 @@ class GameManager {
             text("미인식", p2X, p2Y);
           }
           
-          // 플레이어 1 (오른쪽)
+          // 플레이어 1 (오른쪽) - 더 아래로 이동
           float p1X = width/2 + spacing;
-          float p1Y = height/2 + 80;
+          float p1Y = height/2 + 100;
           
           // 플레이어 1 박스 테두리
           if (p1Detected) {
@@ -493,9 +493,9 @@ class GameManager {
             int elapsed = (int)((millis() - timerStart) / 1000);
             int remaining = 3 - elapsed;
             if (remaining > 0) {
-              text("양손 인식됨 (" + remaining + "초뒤 시작합니다.)", width/2, height/2 + 200);
+              text("양손 인식됨 (" + remaining + "초뒤 시작합니다.)", width/2, height/2 + 250);
             } else {
-              text("양손 인식됨 (곧 시작합니다.)", width/2, height/2 + 200);
+              text("양손 인식됨 (곧 시작합니다.)", width/2, height/2 + 250);
             }
           }
         }

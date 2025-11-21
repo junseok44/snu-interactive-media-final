@@ -31,10 +31,10 @@ class ArtApplet extends PApplet {
     // 메인 앱의 데이터 매니저에서 상위 3개 종 가져오기
     HandSpecies[] top3 = data.getTop3();
     
-    // 상위 3개 손모양을 가로로 배치
+    // 상위 3개 손모양을 가로로 배치 (간격 조정)
     float spacing = width / 4;
     float startX = spacing;
-    float centerY = height / 2;
+    float centerY = height / 2 + 30; // 중앙에서 약간 아래로 이동
     float handSize = 120;
     
     for (int i = 0; i < 3; i++) {
@@ -42,20 +42,20 @@ class ArtApplet extends PApplet {
       
       float x = startX + i * spacing;
       
-      // 순위 배지
+      // 순위 배지 (더 위로 이동)
       pushStyle();
       textAlign(CENTER, CENTER);
       textSize(24);
       if (i == 0) fill(255, 215, 0); // 금색
       else if (i == 1) fill(192, 192, 192); // 은색
       else fill(205, 127, 50); // 동색
-      text("#" + (i + 1), x, centerY - handSize/2 - 40);
+      text("#" + (i + 1), x, centerY - handSize/2 - 50);
       popStyle();
       
       // 손모양 그리기
       drawHandShape(top3[i].id, x, centerY, handSize);
       
-      // 통계 정보 표시
+      // 통계 정보 표시 (간격 조정)
       pushStyle();
       textAlign(CENTER, CENTER);
       textSize(16);
@@ -66,16 +66,16 @@ class ArtApplet extends PApplet {
       
       // 승률
       float winRate = top3[i].matches > 0 ? (float)top3[i].wins / top3[i].matches * 100 : 0;
-      text("승률: " + nf(winRate, 0, 1) + "%", x, centerY + handSize/2 + 30);
+      text("승률: " + nf(winRate, 0, 1) + "%", x, centerY + handSize/2 + 35);
       
       // 빈도수
       float frequency = data.totalGames > 0 ? (float)top3[i].matches / data.totalGames * 100 : 0;
-      text("빈도: " + nf(frequency, 0, 1) + "%", x, centerY + handSize/2 + 55);
+      text("빈도: " + nf(frequency, 0, 1) + "%", x, centerY + handSize/2 + 60);
       
       // ID
       textSize(14);
       fill(150);
-      text("ID: " + top3[i].id, x, centerY + handSize/2 + 80);
+      text("ID: " + top3[i].id, x, centerY + handSize/2 + 85);
       
       popStyle();
     }
