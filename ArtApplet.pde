@@ -7,7 +7,8 @@ class ArtApplet extends PApplet {
   public void settings() {
     // 테스트 시에는 size(800, 600) 등으로 창 모드 사용
     // 실제 전시 시에는 fullScreen(2)로 두 번째 모니터 전체 화면 사용
-    fullScreen(2); 
+    //fullScreen(2); 
+    size(800,600);
   }
 
   public void setup() {

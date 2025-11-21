@@ -9,9 +9,34 @@ GameManager game;
 DataManager data;
 IHandTracker tracker; // 핵심: 인터페이스 타입 사용
 ArtApplet artApp; // 미디어 아트용 두 번째 창
+PFont koreanFont; // 한글 폰트
 
 void setup() {
   size(960, 540); // 게임 화면 (Player View)
+  
+  // 한글 폰트 로드 (macOS 시스템 폰트 사용)
+  // 사용 가능한 폰트 목록 확인
+  String[] availableFonts = PFont.list();
+  String[] preferredFonts = {"AppleGothic", "NanumGothic", "NanumBarunGothic", "Malgun Gothic", "Apple SD Gothic Neo"};
+  koreanFont = null;
+  
+  // 선호하는 폰트 중 사용 가능한 것 찾기
+  for (String preferred : preferredFonts) {
+    for (String available : availableFonts) {
+      if (available.equals(preferred)) {
+        koreanFont = createFont(preferred, 32);
+        println("한글 폰트 로드 성공: " + preferred);
+        break;
+      }
+    }
+    if (koreanFont != null) break;
+  }
+  
+  // 폰트를 찾지 못한 경우 기본 폰트 사용
+  if (koreanFont == null) {
+    koreanFont = createFont("SansSerif", 32);
+    println("기본 폰트 사용");
+  }
   
   // 1. 데이터 매니저 초기화 (가장 먼저)
   data = new DataManager();
@@ -46,13 +71,6 @@ void draw() {
 
   // 3. 게임 화면 그리기
   game.display();
-  
-  // 디버깅용: 현재 인식된 손 ID 표시
-  fill(255);
-  textSize(16);
-  textAlign(LEFT, TOP);
-  text("P1 Hand ID: " + currentHands.p1_id, 10, 10);
-  text("P2 Hand ID: " + currentHands.p2_id, 10, 30);
 }
 
 // OSC 이벤트 수신 (MediaPipe 사용 시 필수)

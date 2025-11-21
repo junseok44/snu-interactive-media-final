@@ -1,6 +1,7 @@
 import cv2
 import mediapipe as mp
 from pythonosc import udp_client
+import math
 
 # --- 설정 ---
 OSC_IP = "127.0.0.1"  # 로컬 호스트
@@ -30,10 +31,30 @@ def get_finger_state(hand_landmarks):
 
     state = 0
     
-    # 엄지: x좌표 비교 (손바닥 방향에 따라 다를 수 있음, 단순화된 버전)
-    # 더 정확한 판별을 위해서는 손목(0)과 비교하거나 벡터 내적 사용 권장
-    # 여기서는 y좌표 기준으로 단순화 (일반적인 '따봉' 자세 고려)
-    if hand_landmarks.landmark[tips[0]].y < hand_landmarks.landmark[dips[0]].y:
+    # 엄지: 손바닥이 앞을 향할 때를 고려한 정확한 판별
+    # 손목(0), 엄지 MCP(2), 엄지 IP(3), 엄지 끝(4) 사용
+    wrist = hand_landmarks.landmark[0]  # 손목
+    thumb_mcp = hand_landmarks.landmark[2]  # 엄지 MCP 관절
+    thumb_ip = hand_landmarks.landmark[3]  # 엄지 IP 관절
+    thumb_tip = hand_landmarks.landmark[tips[0]]  # 엄지 끝 (4)
+    
+    # 방법 1: 손목에서 엄지 끝까지의 거리와 손목에서 엄지 IP까지의 거리 비교
+    dist_wrist_to_tip = ((thumb_tip.x - wrist.x)**2 + (thumb_tip.y - wrist.y)**2) ** 0.5
+    dist_wrist_to_ip = ((thumb_ip.x - wrist.x)**2 + (thumb_ip.y - wrist.y)**2) ** 0.5
+    
+    # 방법 2: 엄지 끝과 엄지 IP의 x좌표 비교 (손바닥이 앞을 향할 때)
+    # 엄지가 펼쳐지면 엄지 끝이 IP보다 더 바깥쪽에 위치
+    # 손목의 x좌표를 기준으로 판단
+    thumb_tip_outside = abs(thumb_tip.x - wrist.x) > abs(thumb_ip.x - wrist.x)
+    
+    # 방법 3: 엄지 끝이 손목에서 충분히 멀리 떨어져 있는지 확인
+    thumb_tip_far_enough = dist_wrist_to_tip > dist_wrist_to_ip * 1.2
+    
+    # 세 가지 조건 중 두 가지 이상이 만족되면 엄지가 펼쳐진 것으로 판단
+    conditions_met = sum([thumb_tip_outside, thumb_tip_far_enough, dist_wrist_to_tip > dist_wrist_to_ip * 1.15])
+    thumb_extended = conditions_met >= 2
+    
+    if thumb_extended:
         state |= (1 << 4) # 16 더하기
 
     # 나머지 네 손가락: y좌표 비교 (손가락 끝이 마디보다 위에 있으면 펴진 것)
