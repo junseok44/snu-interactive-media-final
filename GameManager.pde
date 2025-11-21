@@ -19,6 +19,7 @@ class GameManager {
 
   long timerStart = 0; // 타이머용
   HandData currentHands; // 현재 손 데이터 저장용
+  HandData resultHands; // 판정 시점의 손 모양 (결과 화면에 고정 표시용)
   String lastResult = ""; // 마지막 세트 결과 ("P1 승리", "P2 승리", "무효", "무승부")
   long readyStartTime = 0; // 양쪽이 모두 준비된 시점
 
@@ -86,6 +87,10 @@ class GameManager {
         break;
       case STATE_MATCH:
         // 순간 포착 및 판정
+        // 판정 시점의 손 모양을 저장 (결과 화면에 고정 표시하기 위해)
+        resultHands = new HandData();
+        resultHands.p1_id = hands.p1_id;
+        resultHands.p2_id = hands.p2_id;
         judge(hands.p1_id, hands.p2_id);
         state = STATE_RESULT;
         timerStart = millis();
@@ -135,6 +140,7 @@ class GameManager {
       state = STATE_IDLE;
       timerStart = millis(); // 초기화면 타이머 시작
       readyStartTime = 0; // 준비 시작 시간 리셋
+      resultHands = null; // 판정 시점 손 모양 초기화
   }
 
   void judge(int h1, int h2) {
@@ -329,19 +335,22 @@ class GameManager {
     float y2 = y;
     float y3 = y + spacing * 0.8;
     
-    // [0] 이김 [1]
+    // [0] > [1]
     drawHandShape(currentRules[0], x - width/3, y1, handSize);
-    text("이김", x, y1);
+    textSize(30);
+    text(">", x, y1);
     drawHandShape(currentRules[1], x + width/3, y1, handSize);
     
-    // [1] 이김 [2]
+    // [1] > [2]
     drawHandShape(currentRules[1], x - width/3, y2, handSize);
-    text("이김", x, y2);
+    textSize(30);
+    text(">", x, y2);
     drawHandShape(currentRules[2], x + width/3, y2, handSize);
     
-    // [2] 이김 [0]
+    // [2] > [0]
     drawHandShape(currentRules[2], x - width/3, y3, handSize);
-    text("이김", x, y3);
+    textSize(30);
+    text(">", x, y3);
     drawHandShape(currentRules[0], x + width/3, y3, handSize);
     
     popStyle();
@@ -649,16 +658,16 @@ class GameManager {
         textSize(32);
         text("점수: " + p1_score + " - " + p2_score, width/2, height/2 - 20);
         
-        // 현재 손모양 표시 (hand1이 오른쪽)
-        if (currentHands != null) {
+        // 판정 시점의 손모양 표시 (고정, 실시간 업데이트 안됨)
+        if (resultHands != null) {
           textSize(20);
           fill(255);
           // 플레이어 2 (왼쪽)
           text("플레이어 2", width/2 - 150, height/2 + 60);
-          if (currentHands.p2_id != -1) {
-            drawHandShape(currentHands.p2_id, width/2 - 150, height/2 + 100, 50);
+          if (resultHands.p2_id != -1) {
+            drawHandShape(resultHands.p2_id, width/2 - 150, height/2 + 100, 50);
             // 손모양 타입 표시
-            String p2Type = getHandType(currentHands.p2_id);
+            String p2Type = getHandType(resultHands.p2_id);
             if (p2Type.equals("무효")) {
               fill(255, 165, 0); // 주황색
             } else {
@@ -672,10 +681,10 @@ class GameManager {
           // 플레이어 1 (오른쪽) - hand1이 오른쪽이므로 p1_id를 오른쪽에 표시
           fill(255);
           text("플레이어 1", width/2 + 150, height/2 + 60);
-          if (currentHands.p1_id != -1) {
-            drawHandShape(currentHands.p1_id, width/2 + 150, height/2 + 100, 50);
+          if (resultHands.p1_id != -1) {
+            drawHandShape(resultHands.p1_id, width/2 + 150, height/2 + 100, 50);
             // 손모양 타입 표시
-            String p1Type = getHandType(currentHands.p1_id);
+            String p1Type = getHandType(resultHands.p1_id);
             if (p1Type.equals("무효")) {
               fill(255, 165, 0); // 주황색
             } else {
