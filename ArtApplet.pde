@@ -8,7 +8,7 @@ class ArtApplet extends PApplet {
     // 테스트 시에는 size(800, 600) 등으로 창 모드 사용
     // 실제 전시 시에는 fullScreen(2)로 두 번째 모니터 전체 화면 사용
     //fullScreen(2); 
-    size(800,600);
+    size(1280, 720);
   }
 
   public void setup() {
@@ -22,11 +22,11 @@ class ArtApplet extends PApplet {
     // 제목
     fill(255);
     textAlign(CENTER, TOP);
-    textSize(36);
+    textSize(48);
     if (koreanFont != null) {
       textFont(koreanFont);
     }
-    text("상위 3개 손모양", width/2, 30);
+    text("상위 3개 손모양", width/2, 40);
     
     // 메인 앱의 데이터 매니저에서 상위 3개 종 가져오기
     HandSpecies[] top3 = data.getTop3();
@@ -34,8 +34,8 @@ class ArtApplet extends PApplet {
     // 상위 3개 손모양을 가로로 배치 (간격 조정)
     float spacing = width / 4;
     float startX = spacing;
-    float centerY = height / 2 + 30; // 중앙에서 약간 아래로 이동
-    float handSize = 120;
+    float centerY = height / 2 + 50; // 중앙에서 약간 아래로 이동
+    float handSize = 180; // 손모양 크기 증가
     
     for (int i = 0; i < 3; i++) {
       if (top3[i] == null) continue;
@@ -45,11 +45,11 @@ class ArtApplet extends PApplet {
       // 순위 배지 (더 위로 이동)
       pushStyle();
       textAlign(CENTER, CENTER);
-      textSize(24);
+      textSize(36);
       if (i == 0) fill(255, 215, 0); // 금색
       else if (i == 1) fill(192, 192, 192); // 은색
       else fill(205, 127, 50); // 동색
-      text("#" + (i + 1), x, centerY - handSize/2 - 50);
+      text("#" + (i + 1), x, centerY - handSize/2 - 70);
       popStyle();
       
       // 손모양 그리기
@@ -58,7 +58,7 @@ class ArtApplet extends PApplet {
       // 통계 정보 표시 (간격 조정)
       pushStyle();
       textAlign(CENTER, CENTER);
-      textSize(16);
+      textSize(24);
       fill(255);
       if (koreanFont != null) {
         textFont(koreanFont);
@@ -66,16 +66,16 @@ class ArtApplet extends PApplet {
       
       // 승률
       float winRate = top3[i].matches > 0 ? (float)top3[i].wins / top3[i].matches * 100 : 0;
-      text("승률: " + nf(winRate, 0, 1) + "%", x, centerY + handSize/2 + 35);
+      text("승률: " + nf(winRate, 0, 1) + "%", x, centerY + handSize/2 + 50);
       
       // 빈도수
       float frequency = data.totalGames > 0 ? (float)top3[i].matches / data.totalGames * 100 : 0;
-      text("빈도: " + nf(frequency, 0, 1) + "%", x, centerY + handSize/2 + 60);
+      text("빈도: " + nf(frequency, 0, 1) + "%", x, centerY + handSize/2 + 85);
       
       // ID
-      textSize(14);
+      textSize(18);
       fill(150);
-      text("ID: " + top3[i].id, x, centerY + handSize/2 + 85);
+      text("ID: " + top3[i].id, x, centerY + handSize/2 + 120);
       
       popStyle();
     }

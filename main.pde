@@ -12,7 +12,7 @@ ArtApplet artApp; // 미디어 아트용 두 번째 창
 PFont koreanFont; // 한글 폰트
 
 void setup() {
-  size(960, 540); // 게임 화면 (Player View)
+  size(1280, 720); // 게임 화면 (Player View)
   
   // 한글 폰트 로드 (macOS 시스템 폰트 사용)
   // 사용 가능한 폰트 목록 확인

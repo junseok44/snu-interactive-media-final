@@ -22,6 +22,7 @@ class GameManager {
   HandData resultHands; // 판정 시점의 손 모양 (결과 화면에 고정 표시용)
   String lastResult = ""; // 마지막 세트 결과 ("P1 승리", "P2 승리", "무효", "무승부")
   long readyStartTime = 0; // 양쪽이 모두 준비된 시점
+  long noInputStartTime = 0; // 둘 다 입력이 없기 시작한 시점
 
   void update(HandData hands) {
     currentHands = hands; // 현재 손 데이터 저장
@@ -38,15 +39,12 @@ class GameManager {
         }
         break;
       case STATE_RULE:
-        // 20초 동안 응답이 없으면 초기화면으로
-        if (millis() - timerStart > 20000) {
-          resetGame();
-          break;
-        }
-        
-        // 양 플레이어가 모두 룰에 있는 손모양을 취했는지 확인
+        // 입력이 있는지 확인 (손이 인식되고 룰에 있는 손모양인지)
+        boolean p1_hasInput = false, p2_hasInput = false;
         boolean p1_ready = false, p2_ready = false;
+        
         if (hands.p1_id != -1) {
+          p1_hasInput = true; // 손이 인식됨
           for (int i = 0; i < 3; i++) {
             if (currentRules[i] == hands.p1_id) {
               p1_ready = true;
@@ -55,6 +53,7 @@ class GameManager {
           }
         }
         if (hands.p2_id != -1) {
+          p2_hasInput = true; // 손이 인식됨
           for (int i = 0; i < 3; i++) {
             if (currentRules[i] == hands.p2_id) {
               p2_ready = true;
@@ -62,6 +61,30 @@ class GameManager {
             }
           }
         }
+        
+        // 둘 중 하나라도 입력이 있으면 타이머 리셋
+        if (p1_hasInput || p2_hasInput) {
+          noInputStartTime = 0; // 입력이 있으면 리셋
+        } else {
+          // 둘 다 입력이 없을 때
+          if (noInputStartTime == 0) {
+            // 처음으로 둘 다 입력이 없게 된 시점 기록
+            noInputStartTime = millis();
+          }
+          // 3초 대기 후 20초 카운트다운 시작
+          long elapsedSinceNoInput = millis() - noInputStartTime;
+          if (elapsedSinceNoInput >= 3000) {
+            // 3초 지난 후 20초 카운트다운
+            long countdownElapsed = elapsedSinceNoInput - 3000;
+            if (countdownElapsed >= 20000) {
+              // 총 23초(3초 대기 + 20초 카운트다운) 지나면 초기화면으로
+              resetGame();
+              break;
+            }
+          }
+        }
+        
+        // 양 플레이어가 모두 룰에 있는 손모양을 취했는지 확인
         // 둘 다 준비되면 다음 단계로 (최소 3초 대기)
         if (p1_ready && p2_ready) {
           // 양쪽이 모두 준비된 시점 기록
@@ -73,6 +96,7 @@ class GameManager {
             state = STATE_READY;
             timerStart = millis();
             readyStartTime = 0; // 리셋
+            noInputStartTime = 0; // 리셋
           }
         } else {
           // 준비가 안 되면 준비 시작 시간 리셋
@@ -132,6 +156,7 @@ class GameManager {
     currentSet = 1;
     lastResult = "";
     readyStartTime = 0; // 준비 시작 시간 리셋
+    noInputStartTime = 0; // 입력 없음 시작 시간 리셋
     state = STATE_RULE;
     timerStart = millis();
   }
@@ -140,6 +165,7 @@ class GameManager {
       state = STATE_IDLE;
       timerStart = millis(); // 초기화면 타이머 시작
       readyStartTime = 0; // 준비 시작 시간 리셋
+      noInputStartTime = 0; // 입력 없음 시작 시간 리셋
       resultHands = null; // 판정 시점 손 모양 초기화
   }
 
@@ -422,7 +448,7 @@ class GameManager {
           
           // 플레이어 2 (왼쪽) - 더 아래로 이동
           float p2X = width/2 - spacing;
-          float p2Y = height/2 + 100;
+          float p2Y = height/2 + 180;
           
           // 플레이어 2 박스 테두리
           if (p2Detected) {
@@ -455,7 +481,7 @@ class GameManager {
           
           // 플레이어 1 (오른쪽) - 더 아래로 이동
           float p1X = width/2 + spacing;
-          float p1Y = height/2 + 100;
+          float p1Y = height/2 + 180;
           
           // 플레이어 1 박스 테두리
           if (p1Detected) {
@@ -493,9 +519,9 @@ class GameManager {
             int elapsed = (int)((millis() - timerStart) / 1000);
             int remaining = 3 - elapsed;
             if (remaining > 0) {
-              text("양손 인식됨 (" + remaining + "초뒤 시작합니다.)", width/2, height/2 + 250);
+              text("양손 인식됨 (" + remaining + "초뒤 시작합니다.)", width/2, height/2 + 330);
             } else {
-              text("양손 인식됨 (곧 시작합니다.)", width/2, height/2 + 250);
+              text("양손 인식됨 (곧 시작합니다.)", width/2, height/2 + 330);
             }
           }
         }
@@ -503,7 +529,10 @@ class GameManager {
       case STATE_RULE:
         // 플레이어 준비 상태 확인
         boolean p1_ready = false, p2_ready = false;
+        boolean p1_hasInput = false, p2_hasInput = false;
+        
         if (currentHands != null && currentHands.p1_id != -1) {
+          p1_hasInput = true;
           for (int i = 0; i < 3; i++) {
             if (currentRules[i] == currentHands.p1_id) {
               p1_ready = true;
@@ -512,6 +541,7 @@ class GameManager {
           }
         }
         if (currentHands != null && currentHands.p2_id != -1) {
+          p2_hasInput = true;
           for (int i = 0; i < 3; i++) {
             if (currentRules[i] == currentHands.p2_id) {
               p2_ready = true;
@@ -527,10 +557,10 @@ class GameManager {
         
         // 설명 문구
         textSize(20);
-        text("각 플레이어는 위 3개 손모양 중 하나를 취하세요.", width/2, 95);
+        text("각 플레이어는 아래 3개 손모양 중 하나를 취하세요.", width/2, 100);
         
         // 상성표 표시 (설명 문구 아래, 충분한 간격)
-        drawRuleChart(width/2, 200, 280, 200);
+        drawRuleChart(width/2, 240, 280, 200);
         
         // 플레이어 2 (왼쪽)
         float p2X = width/2 - 200;
@@ -621,9 +651,16 @@ class GameManager {
           } else {
             text("준비 완료!", width/2, height - 60);
           }
-        } else {
-          int remainingTime = 20 - (int)((millis() - timerStart) / 1000);
-          text("두 플레이어의 입력이 없을시 " + max(0, remainingTime) + " 초뒤에 초기화면으로 이동합니다.", width/2, height - 60);
+        } else if (!p1_hasInput && !p2_hasInput && noInputStartTime > 0) {
+          // 둘 다 입력이 없을 때만 타이머 표시 (3초 대기 후 20초 카운트다운)
+          long elapsedSinceNoInput = millis() - noInputStartTime;
+          if (elapsedSinceNoInput >= 3000) {
+            // 20초 카운트다운 (3초 대기 후에만 표시)
+            long countdownElapsed = elapsedSinceNoInput - 3000;
+            int remainingCountdown = 20 - (int)(countdownElapsed / 1000);
+            text("두 플레이어의 입력이 없을시 " + max(0, remainingCountdown) + " 초뒤에 초기화면으로 이동합니다.", width/2, height - 60);
+          }
+          // 3초 대기 중에는 메시지 표시 안 함
         }
         break;
       case STATE_READY:
