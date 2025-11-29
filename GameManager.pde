@@ -104,20 +104,23 @@ class GameManager {
         }
         break;
       case STATE_READY:
-        // 3, 2, 1 카운트다운 (3초)
-        if (millis() - timerStart > 3000) {
+        // 5, 4, 3, 2, 1 카운트다운 (5초)
+        if (millis() - timerStart > 5000) {
           state = STATE_MATCH;
+          timerStart = millis(); // STATE_MATCH 타이머 시작
         }
         break;
       case STATE_MATCH:
-        // 순간 포착 및 판정
-        // 판정 시점의 손 모양을 저장 (결과 화면에 고정 표시하기 위해)
-        resultHands = new HandData();
-        resultHands.p1_id = hands.p1_id;
-        resultHands.p2_id = hands.p2_id;
-        judge(hands.p1_id, hands.p2_id);
-        state = STATE_RESULT;
-        timerStart = millis();
+        // 순간 포착 및 판정 (0.5초간 손모양 표시 후 판정)
+        if (millis() - timerStart > 500) {
+          // 판정 시점의 손 모양을 저장 (결과 화면에 고정 표시하기 위해)
+          resultHands = new HandData();
+          resultHands.p1_id = hands.p1_id;
+          resultHands.p2_id = hands.p2_id;
+          judge(hands.p1_id, hands.p2_id);
+          state = STATE_RESULT;
+          timerStart = millis();
+        }
         break;
       case STATE_RESULT:
         if (millis() - timerStart > 2000) { // 2초간 결과 보여주기
@@ -491,13 +494,9 @@ class GameManager {
     if (state != STATE_IDLE && state != STATE_FINAL_RESULT && state != STATE_RULE) {
       drawPlayerScores();
     }
-    // STATE_READY일 때 상성표 표시 (카운트다운 밑에 중앙, 간격 띄우기)
-    if (state == STATE_READY) {
+    // STATE_READY와 STATE_MATCH일 때 상성표 표시 (카운트다운 밑에 중앙, 위치 통일)
+    if (state == STATE_READY || state == STATE_MATCH) {
       drawRuleChart(width/2, height/2 + 250, 280, 200);
-    }
-    // STATE_MATCH일 때 상성표 표시 (오른쪽 하단)
-    if (state == STATE_MATCH) {
-      drawRuleChart(width - 150, height - 150, 280, 200);
     }
     
     textAlign(CENTER, CENTER);
@@ -850,7 +849,7 @@ class GameManager {
         break;
       }
       case STATE_READY: {
-        int count = 3 - (int)((millis() - timerStart)/1000);
+        int count = 5 - (int)((millis() - timerStart)/1000);
         
         // 카운트다운 숫자 (그림자 효과) - 더 크게
         textSize(180);
@@ -858,9 +857,9 @@ class GameManager {
           textFont(koreanFont);
         }
         fill(0, 0, 0, 150);
-        text(str(count), width/2 + 4, height/2 + 4);
+        text(str(count), width/2 + 4, height/2 - 50 + 4);
         fill(255, 255, 255);
-        text(str(count), width/2, height/2);
+        text(str(count), width/2, height/2 - 50);
         
         // 세트 정보 박스
         float setBoxWidth = 250;
@@ -878,6 +877,192 @@ class GameManager {
         fill(220, 240, 255);
         text("세트 " + currentSet + " / " + MAX_SET, width/2, 71);
         noStroke();
+        
+        // 실시간 손모양 표시 (점수판과 같은 X 위치, 정중앙 높이)
+        if (currentHands != null) {
+          float handBoxSize = 140;
+          
+          // 플레이어 2 박스 (왼쪽) - 점수판과 같은 X 위치
+          float p2X = width * 0.15;
+          float p2Y = height/2; // 정중앙
+          float p2BoxTop = p2Y - handBoxSize/2;
+          float p2BoxCenter = p2Y;
+          float p2BoxBottom = p2Y + handBoxSize/2;
+          
+          fill(0, 0, 0, 120);
+          noStroke();
+          rect(p2X - handBoxSize/2 + 3, p2BoxTop + 3, handBoxSize, handBoxSize, 12);
+          
+          fill(30, 50, 80, 220);
+          stroke(100, 180, 255, 200);
+          strokeWeight(2);
+          rect(p2X - handBoxSize/2, p2BoxTop, handBoxSize, handBoxSize, 12);
+          
+          // 플레이어 2 이름 (박스 위)
+          textAlign(CENTER, CENTER);
+          textSize(20);
+          fill(180, 220, 255);
+          if (koreanFont != null) {
+            textFont(koreanFont);
+          }
+          text("플레이어 2", p2X, p2BoxTop - 20);
+          
+          // 손 모양 (박스 중앙) - 실시간 업데이트
+          if (currentHands.p2_id != -1) {
+            drawHandShape(currentHands.p2_id, p2X, p2BoxCenter, 60);
+            String p2Type = getHandType(currentHands.p2_id);
+            // 타입 텍스트 (박스 아래)
+            textSize(18);
+            if (p2Type.equals("무효")) {
+              fill(255, 180, 100);
+            } else {
+              fill(220, 240, 255);
+            }
+            text(p2Type, p2X, p2BoxBottom + 25);
+          } else {
+            textSize(16);
+            fill(200, 150, 100);
+            text("인식 안됨", p2X, p2BoxCenter);
+          }
+          
+          // 플레이어 1 박스 (오른쪽) - 점수판과 같은 X 위치
+          float p1X = width * 0.85;
+          float p1Y = height/2; // 정중앙
+          float p1BoxTop = p1Y - handBoxSize/2;
+          float p1BoxCenter = p1Y;
+          float p1BoxBottom = p1Y + handBoxSize/2;
+          
+          fill(0, 0, 0, 120);
+          noStroke();
+          rect(p1X - handBoxSize/2 + 3, p1BoxTop + 3, handBoxSize, handBoxSize, 12);
+          
+          fill(30, 80, 40, 220);
+          stroke(100, 255, 150, 200);
+          strokeWeight(2);
+          rect(p1X - handBoxSize/2, p1BoxTop, handBoxSize, handBoxSize, 12);
+          
+          // 플레이어 1 이름 (박스 위)
+          textAlign(CENTER, CENTER);
+          textSize(20);
+          fill(180, 255, 200);
+          if (koreanFont != null) {
+            textFont(koreanFont);
+          }
+          text("플레이어 1", p1X, p1BoxTop - 20);
+          
+          // 손 모양 (박스 중앙) - 실시간 업데이트
+          if (currentHands.p1_id != -1) {
+            drawHandShape(currentHands.p1_id, p1X, p1BoxCenter, 60);
+            String p1Type = getHandType(currentHands.p1_id);
+            // 타입 텍스트 (박스 아래)
+            textSize(18);
+            if (p1Type.equals("무효")) {
+              fill(255, 180, 100);
+            } else {
+              fill(220, 255, 240);
+            }
+            text(p1Type, p1X, p1BoxBottom + 25);
+          } else {
+            textSize(16);
+            fill(200, 150, 100);
+            text("인식 안됨", p1X, p1BoxCenter);
+          }
+          noStroke();
+        }
+        break;
+      }
+      case STATE_MATCH: {
+        // 실시간 손모양 표시 (점수판과 같은 X 위치, 정중앙 높이)
+        if (currentHands != null) {
+          float handBoxSize = 140;
+          
+          // 플레이어 2 박스 (왼쪽) - 점수판과 같은 X 위치
+          float p2X = width * 0.15;
+          float p2Y = height/2; // 정중앙
+          float p2BoxTop = p2Y - handBoxSize/2;
+          float p2BoxCenter = p2Y;
+          float p2BoxBottom = p2Y + handBoxSize/2;
+          
+          fill(0, 0, 0, 120);
+          noStroke();
+          rect(p2X - handBoxSize/2 + 3, p2BoxTop + 3, handBoxSize, handBoxSize, 12);
+          
+          fill(30, 50, 80, 220);
+          stroke(100, 180, 255, 200);
+          strokeWeight(2);
+          rect(p2X - handBoxSize/2, p2BoxTop, handBoxSize, handBoxSize, 12);
+          
+          // 플레이어 2 이름 (박스 위)
+          textAlign(CENTER, CENTER);
+          textSize(20);
+          fill(180, 220, 255);
+          if (koreanFont != null) {
+            textFont(koreanFont);
+          }
+          text("플레이어 2", p2X, p2BoxTop - 20);
+          
+          // 손 모양 (박스 중앙) - 실시간 업데이트
+          if (currentHands.p2_id != -1) {
+            drawHandShape(currentHands.p2_id, p2X, p2BoxCenter, 60);
+            String p2Type = getHandType(currentHands.p2_id);
+            // 타입 텍스트 (박스 아래)
+            textSize(18);
+            if (p2Type.equals("무효")) {
+              fill(255, 180, 100);
+            } else {
+              fill(220, 240, 255);
+            }
+            text(p2Type, p2X, p2BoxBottom + 25);
+          } else {
+            textSize(16);
+            fill(200, 150, 100);
+            text("인식 안됨", p2X, p2BoxCenter);
+          }
+          
+          // 플레이어 1 박스 (오른쪽) - 점수판과 같은 X 위치
+          float p1X = width * 0.85;
+          float p1Y = height/2; // 정중앙
+          float p1BoxTop = p1Y - handBoxSize/2;
+          float p1BoxCenter = p1Y;
+          float p1BoxBottom = p1Y + handBoxSize/2;
+          
+          fill(0, 0, 0, 120);
+          noStroke();
+          rect(p1X - handBoxSize/2 + 3, p1BoxTop + 3, handBoxSize, handBoxSize, 12);
+          
+          fill(30, 80, 40, 220);
+          stroke(100, 255, 150, 200);
+          strokeWeight(2);
+          rect(p1X - handBoxSize/2, p1BoxTop, handBoxSize, handBoxSize, 12);
+          
+          // 플레이어 1 이름 (박스 위)
+          textAlign(CENTER, CENTER);
+          textSize(20);
+          fill(180, 255, 200);
+          if (koreanFont != null) {
+            textFont(koreanFont);
+          }
+          text("플레이어 1", p1X, p1BoxTop - 20);
+          
+          // 손 모양 (박스 중앙) - 실시간 업데이트
+          if (currentHands.p1_id != -1) {
+            drawHandShape(currentHands.p1_id, p1X, p1BoxCenter, 60);
+            String p1Type = getHandType(currentHands.p1_id);
+            // 타입 텍스트 (박스 아래)
+            textSize(18);
+            if (p1Type.equals("무효")) {
+              fill(255, 180, 100);
+            } else {
+              fill(220, 255, 240);
+            }
+            text(p1Type, p1X, p1BoxBottom + 25);
+          } else {
+            textSize(16);
+            fill(200, 150, 100);
+            text("인식 안됨", p1X, p1BoxCenter);
+          }
+          noStroke();
+        }
         break;
       }
       case STATE_RESULT: {
