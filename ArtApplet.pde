@@ -17,16 +17,38 @@ class ArtApplet extends PApplet {
   }
 
   public void draw() {
-    background(0);
+    // 전시용 그라데이션 배경
+    for (int i = 0; i <= height; i++) {
+      float inter = map(i, 0, height, 0, 1);
+      color c = lerpColor(color(15, 15, 25), color(25, 20, 35), inter);
+      stroke(c);
+      line(0, i, width, i);
+    }
     
-    // 제목
-    fill(255);
-    textAlign(CENTER, TOP);
-    textSize(48);
+    // 제목 배경 박스
+    float titleBoxWidth = 500;
+    float titleBoxHeight = 70;
+    fill(0, 0, 0, 180);
+    noStroke();
+    rect(width/2 - titleBoxWidth/2 + 3, 38, titleBoxWidth, titleBoxHeight, 12);
+    
+    fill(40, 50, 70, 240);
+    stroke(150, 180, 220, 200);
+    strokeWeight(2);
+    rect(width/2 - titleBoxWidth/2, 36, titleBoxWidth, titleBoxHeight, 12);
+    
+    // 제목 (그림자 효과)
+    fill(255, 255, 255);
+    textAlign(CENTER, CENTER);
+    textSize(52);
     if (koreanFont != null) {
       textFont(koreanFont);
     }
-    text("상위 3개 손모양", width/2, 40);
+    fill(0, 0, 0, 100);
+    text("상위 3개 손모양", width/2 + 2, 71);
+    fill(255, 255, 255);
+    text("상위 3개 손모양", width/2, 70);
+    noStroke();
     
     // 메인 앱의 데이터 매니저에서 상위 3개 종 가져오기
     HandSpecies[] top3 = data.getTop3();
@@ -41,42 +63,88 @@ class ArtApplet extends PApplet {
       if (top3[i] == null) continue;
       
       float x = startX + i * spacing;
+      float cardWidth = 300;
+      float cardHeight = 500;
       
-      // 순위 배지 (더 위로 이동)
+      // 카드 배경 (그림자)
+      fill(0, 0, 0, 150);
+      noStroke();
+      rect(x - cardWidth/2 + 4, centerY - cardHeight/2 + 4, cardWidth, cardHeight, 15);
+      
+      // 카드 메인 배경
+      fill(25, 30, 40, 240);
+      stroke(100, 120, 150, 200);
+      strokeWeight(2);
+      rect(x - cardWidth/2, centerY - cardHeight/2, cardWidth, cardHeight, 15);
+      
+      // 순위 배지 배경
+      float badgeSize = 80;
+      color badgeColor;
+      if (i == 0) {
+        badgeColor = color(255, 215, 0); // 금색
+        fill(80, 70, 30, 240);
+      } else if (i == 1) {
+        badgeColor = color(192, 192, 192); // 은색
+        fill(60, 60, 60, 240);
+      } else {
+        badgeColor = color(205, 127, 50); // 동색
+        fill(70, 50, 30, 240);
+      }
+      
+      ellipse(x, centerY - handSize/2 - 100, badgeSize, badgeSize);
+      stroke(badgeColor);
+      strokeWeight(3);
+      noFill();
+      ellipse(x, centerY - handSize/2 - 100, badgeSize, badgeSize);
+      
+      // 순위 배지 텍스트
       pushStyle();
       textAlign(CENTER, CENTER);
-      textSize(36);
-      if (i == 0) fill(255, 215, 0); // 금색
-      else if (i == 1) fill(192, 192, 192); // 은색
-      else fill(205, 127, 50); // 동색
-      text("#" + (i + 1), x, centerY - handSize/2 - 70);
+      textSize(42);
+      fill(badgeColor);
+      text("#" + (i + 1), x, centerY - handSize/2 - 100);
       popStyle();
       
       // 손모양 그리기
       drawHandShape(top3[i].id, x, centerY, handSize);
       
-      // 통계 정보 표시 (간격 조정)
+      // 통계 정보 박스
+      float statBoxWidth = cardWidth - 40;
+      float statBoxHeight = 140;
+      fill(0, 0, 0, 120);
+      noStroke();
+      rect(x - statBoxWidth/2, centerY + handSize/2 + 30, statBoxWidth, statBoxHeight, 10);
+      
+      fill(35, 40, 50, 220);
+      stroke(120, 140, 160, 200);
+      strokeWeight(2);
+      rect(x - statBoxWidth/2, centerY + handSize/2 + 28, statBoxWidth, statBoxHeight, 10);
+      
+      // 통계 정보 표시
       pushStyle();
       textAlign(CENTER, CENTER);
-      textSize(24);
-      fill(255);
+      textSize(26);
+      fill(255, 255, 255);
       if (koreanFont != null) {
         textFont(koreanFont);
       }
       
       // 승률
       float winRate = top3[i].matches > 0 ? (float)top3[i].wins / top3[i].matches * 100 : 0;
-      text("승률: " + nf(winRate, 0, 1) + "%", x, centerY + handSize/2 + 50);
+      fill(150, 220, 255);
+      text("승률: " + nf(winRate, 0, 1) + "%", x, centerY + handSize/2 + 55);
       
       // 빈도수
       float frequency = data.totalGames > 0 ? (float)top3[i].matches / data.totalGames * 100 : 0;
-      text("빈도: " + nf(frequency, 0, 1) + "%", x, centerY + handSize/2 + 85);
+      fill(150, 255, 200);
+      text("빈도: " + nf(frequency, 0, 1) + "%", x, centerY + handSize/2 + 95);
       
       // ID
-      textSize(18);
-      fill(150);
-      text("ID: " + top3[i].id, x, centerY + handSize/2 + 120);
+      textSize(20);
+      fill(180, 180, 200);
+      text("ID: " + top3[i].id, x, centerY + handSize/2 + 135);
       
+      noStroke();
       popStyle();
     }
   }
@@ -93,6 +161,16 @@ class ArtApplet extends PApplet {
     fingers[2] = (handId & 4) != 0;  // 중지
     fingers[3] = (handId & 2) != 0;  // 약지
     fingers[4] = (handId & 1) != 0;  // 새끼
+    
+    // 전시용: 손모양 주변에 미묘한 글로우 효과 (큰 손모양에만)
+    if (size > 40) {
+      for (int i = 3; i >= 1; i--) {
+        float glowSize = size * (1 + i * 0.05);
+        fill(255, 220, 200, 20 / i);
+        noStroke();
+        ellipse(0, size * 0.15, glowSize * 0.5, glowSize * 0.35);
+      }
+    }
     
     noStroke();
     fill(255, 220, 200); // 살색

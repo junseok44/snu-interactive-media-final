@@ -60,7 +60,13 @@ void setup() {
 }
 
 void draw() {
-  background(50); // 어두운 배경
+  // 전시용 그라데이션 배경
+  for (int i = 0; i <= height; i++) {
+    float inter = map(i, 0, height, 0, 1);
+    color c = lerpColor(color(15, 15, 25), color(25, 20, 35), inter);
+    stroke(c);
+    line(0, i, width, i);
+  }
 
   // 1. 손 데이터 업데이트
   tracker.update();
