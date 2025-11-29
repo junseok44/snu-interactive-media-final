@@ -233,6 +233,16 @@ class GameManager {
     fingers[3] = (handId & 2) != 0;  // 약지
     fingers[4] = (handId & 1) != 0;  // 새끼
     
+    // 전시용: 손모양 주변에 미묘한 글로우 효과 (큰 손모양에만)
+    if (size > 40) {
+      for (int i = 3; i >= 1; i--) {
+        float glowSize = size * (1 + i * 0.05);
+        fill(255, 220, 200, 20 / i);
+        noStroke();
+        ellipse(0, size * 0.15, glowSize * 0.5, glowSize * 0.35);
+      }
+    }
+    
     noStroke();
     fill(255, 220, 200); // 살색
     
@@ -340,45 +350,66 @@ class GameManager {
   // 상성표를 그리는 함수
   void drawRuleChart(float x, float y, float width, float height) {
     pushStyle();
-    fill(0, 0, 0, 200); // 반투명 검은 배경
-    rect(x - width/2, y - height/2, width, height);
     
-    fill(255);
+    // 그림자 효과
+    fill(0, 0, 0, 150);
+    noStroke();
+    rect(x - width/2 + 4, y - height/2 + 4, width, height, 15);
+    
+    // 메인 배경 (그라데이션 효과를 위한 여러 레이어)
+    fill(20, 25, 35, 240);
+    stroke(80, 100, 140, 200);
+    strokeWeight(2);
+    rect(x - width/2, y - height/2, width, height, 15);
+    
+    // 내부 하이라이트
+    fill(40, 50, 65, 100);
+    noStroke();
+    rect(x - width/2 + 5, y - height/2 + 5, width - 10, 30, 10);
+    
+    fill(255, 255, 255);
     textAlign(CENTER, CENTER);
-    textSize(20);
+    textSize(22);
     if (koreanFont != null) {
       textFont(koreanFont);
     }
     
-    float spacing = height / 3.5; // 간격을 더 넓게 조정
-    float handSize = 40;
-    
-    // 제목
+    // 제목 (그림자 효과)
+    fill(0, 0, 0, 100);
+    text("상성표", x + 1, y - height/2 + 21);
+    fill(255, 255, 255);
     text("상성표", x, y - height/2 + 20);
     
-    // 상성 관계 표시 (간격을 더 넓게)
+    float spacing = height / 3.5;
+    float handSize = 40;
+    
+    // 상성 관계 표시
     float y1 = y - spacing * 0.8;
     float y2 = y;
     float y3 = y + spacing * 0.8;
     
     // [0] > [1]
     drawHandShape(currentRules[0], x - width/3, y1, handSize);
-    textSize(30);
+    textSize(36);
+    fill(255, 200, 100);
     text(">", x, y1);
     drawHandShape(currentRules[1], x + width/3, y1, handSize);
     
     // [1] > [2]
     drawHandShape(currentRules[1], x - width/3, y2, handSize);
-    textSize(30);
+    textSize(36);
+    fill(255, 200, 100);
     text(">", x, y2);
     drawHandShape(currentRules[2], x + width/3, y2, handSize);
     
     // [2] > [0]
     drawHandShape(currentRules[2], x - width/3, y3, handSize);
-    textSize(30);
+    textSize(36);
+    fill(255, 200, 100);
     text(">", x, y3);
     drawHandShape(currentRules[0], x + width/3, y3, handSize);
     
+    noStroke();
     popStyle();
   }
 
@@ -386,25 +417,72 @@ class GameManager {
   void drawPlayerScores() {
     pushStyle();
     textAlign(CENTER, CENTER);
-    textSize(24);
-    fill(255);
+    
+    // 플레이어 2 점수 박스 (왼쪽)
+    float p2X = width * 0.15;
+    float p2Y = 50;
+    float boxWidth = 180;
+    float boxHeight = 80;
+    float boxTop = p2Y - boxHeight/2;
+    float boxCenter = p2Y;
+    float boxBottom = p2Y + boxHeight/2;
+    
+    // 배경 박스 (그림자 효과)
+    fill(0, 0, 0, 180);
+    noStroke();
+    rect(p2X - boxWidth/2 + 3, boxTop + 3, boxWidth, boxHeight, 12);
+    
+    // 메인 박스
+    fill(30, 40, 80, 220);
+    stroke(100, 150, 255, 200);
+    strokeWeight(2);
+    rect(p2X - boxWidth/2, boxTop, boxWidth, boxHeight, 12);
+    
+    // 플레이어 2 텍스트 (박스 상단 1/3 지점)
+    textSize(18);
+    fill(200, 220, 255);
     if (koreanFont != null) {
       textFont(koreanFont);
     }
+    text("플레이어 2", p2X, boxTop + boxHeight * 0.25);
     
-    // 플레이어 2 점수 (왼쪽)
-    fill(0, 0, 255); // 파란색
-    text("플레이어 2", width * 0.15, 30);
-    textSize(36);
-    text(str(p2_score), width * 0.15, 60);
+    // 플레이어 2 점수 (박스 하단 1/3 지점)
+    textSize(42);
+    fill(100, 150, 255);
+    text(str(p2_score), p2X, boxTop + boxHeight * 0.75);
     
-    // 플레이어 1 점수 (오른쪽)
-    fill(0, 255, 0); // 초록색
-    textSize(24);
-    text("플레이어 1", width * 0.85, 30);
-    textSize(36);
-    text(str(p1_score), width * 0.85, 60);
+    // 플레이어 1 점수 박스 (오른쪽)
+    float p1X = width * 0.85;
+    float p1Y = 50;
+    float p1BoxTop = p1Y - boxHeight/2;
+    float p1BoxCenter = p1Y;
+    float p1BoxBottom = p1Y + boxHeight/2;
     
+    // 배경 박스 (그림자 효과)
+    fill(0, 0, 0, 180);
+    noStroke();
+    rect(p1X - boxWidth/2 + 3, p1BoxTop + 3, boxWidth, boxHeight, 12);
+    
+    // 메인 박스
+    fill(40, 80, 30, 220);
+    stroke(150, 255, 100, 200);
+    strokeWeight(2);
+    rect(p1X - boxWidth/2, p1BoxTop, boxWidth, boxHeight, 12);
+    
+    // 플레이어 1 텍스트 (박스 상단 1/3 지점)
+    textSize(18);
+    fill(220, 255, 200);
+    if (koreanFont != null) {
+      textFont(koreanFont);
+    }
+    text("플레이어 1", p1X, p1BoxTop + boxHeight * 0.25);
+    
+    // 플레이어 1 점수 (박스 하단 1/3 지점)
+    textSize(42);
+    fill(150, 255, 100);
+    text(str(p1_score), p1X, p1BoxTop + boxHeight * 0.75);
+    
+    noStroke();
     popStyle();
   }
 
@@ -413,8 +491,12 @@ class GameManager {
     if (state != STATE_IDLE && state != STATE_FINAL_RESULT && state != STATE_RULE) {
       drawPlayerScores();
     }
-    // STATE_RULE이 아닐 때 상성표 표시 (오른쪽 하단, 위치 조정)
-    if (state != STATE_IDLE && state != STATE_FINAL_RESULT && state != STATE_RULE) {
+    // STATE_READY일 때 상성표 표시 (카운트다운 밑에 중앙, 간격 띄우기)
+    if (state == STATE_READY) {
+      drawRuleChart(width/2, height/2 + 250, 280, 200);
+    }
+    // STATE_MATCH일 때 상성표 표시 (오른쪽 하단)
+    if (state == STATE_MATCH) {
       drawRuleChart(width - 150, height - 150, 280, 200);
     }
     
@@ -427,16 +509,25 @@ class GameManager {
     }
 
     switch(state) {
-      case STATE_IDLE:
-        textSize(48);
-        fill(255);
-        text("the evolution of 가위바위보", width/2, height/2 - 150);
+      case STATE_IDLE: {
+        // 메인 제목 (그림자 효과) - 위로 올림
+        textSize(56);
+        fill(0, 0, 0, 150);
+        text("the evolution of 가위바위보", width/2 + 2, height/2 - 220);
+        fill(255, 255, 255);
+        if (koreanFont != null) {
+          textFont(koreanFont);
+        }
+        text("the evolution of 가위바위보", width/2, height/2 - 222);
         
-        // 제목 이외의 모든 설명 텍스트 통일
-        textSize(20);
-        fill(255);
-        text("플레이어 1과 플레이어 2가\n각각 한 손씩 들어 게임을 시작하세요.", width/2, height/2 - 60);
-        text("⚠ 손바닥이 카메라를 향하도록 손을 들어주세요", width/2, height/2 - 10);
+        // 설명 텍스트 (더 세련된 스타일) - 위로 올림
+        textSize(22);
+        fill(220, 220, 240);
+        text("플레이어 1과 플레이어 2가\n각각 한 손씩 들어 게임을 시작하세요.", width/2, height/2 - 130);
+        
+        textSize(18);
+        fill(255, 200, 100);
+        text("⚠ 손바닥이 카메라를 향하도록 손을 들어주세요", width/2, height/2 - 80);
         
         // 손 인식 상태 표시 (플레이어 1 오른쪽, 플레이어 2 왼쪽)
         if (currentHands != null) {
@@ -446,87 +537,126 @@ class GameManager {
           float boxSize = 150;
           float spacing = 250;
           
-          // 플레이어 2 (왼쪽) - 더 아래로 이동
+          // 플레이어 2 (왼쪽) - 위로 올림
           float p2X = width/2 - spacing;
-          float p2Y = height/2 + 180;
+          float p2Y = height/2 + 80;
           
-          // 플레이어 2 박스 테두리
+          // 플레이어 2 박스 배경 (그림자)
+          fill(0, 0, 0, 120);
+          noStroke();
+          rect(p2X - boxSize/2 + 3, p2Y - boxSize/2 + 3, boxSize, boxSize, 12);
+          
+          // 플레이어 2 박스 메인
           if (p2Detected) {
-            stroke(0, 255, 0); // 초록색
+            fill(30, 50, 80, 220);
+            stroke(100, 180, 255, 255);
             strokeWeight(3);
           } else {
-            stroke(255, 165, 0); // 주황색
+            fill(40, 35, 30, 180);
+            stroke(255, 180, 100, 200);
             strokeWeight(2);
           }
-          noFill();
-          rect(p2X - boxSize/2, p2Y - boxSize/2, boxSize, boxSize);
+          rect(p2X - boxSize/2, p2Y - boxSize/2, boxSize, boxSize, 12);
           noStroke();
           
-          // 플레이어 2 텍스트 (통일된 크기와 색상)
-          textSize(20);
-          fill(255);
-          text("플레이어 2", p2X, p2Y - boxSize/2 - 20);
+          // 플레이어 2 텍스트
+          textSize(22);
+          if (p2Detected) {
+            fill(180, 220, 255);
+          } else {
+            fill(200, 180, 150);
+          }
+          text("플레이어 2", p2X, p2Y - boxSize/2 - 25);
           
           // 플레이어 2 상태
-          textSize(20);
-          fill(255);
+          textSize(18);
           if (p2Detected) {
-            text("인식됨", p2X, p2Y);
+            fill(150, 220, 255);
+            text("인식됨", p2X, p2Y + boxSize/2 + 25);
             if (currentHands.p2_id != -1) {
               drawHandShape(currentHands.p2_id, p2X, p2Y, 50);
             }
           } else {
+            fill(200, 150, 100);
             text("미인식", p2X, p2Y);
           }
           
-          // 플레이어 1 (오른쪽) - 더 아래로 이동
+          // 플레이어 1 (오른쪽) - 위로 올림
           float p1X = width/2 + spacing;
-          float p1Y = height/2 + 180;
+          float p1Y = height/2 + 80;
           
-          // 플레이어 1 박스 테두리
+          // 플레이어 1 박스 배경 (그림자)
+          fill(0, 0, 0, 120);
+          noStroke();
+          rect(p1X - boxSize/2 + 3, p1Y - boxSize/2 + 3, boxSize, boxSize, 12);
+          
+          // 플레이어 1 박스 메인
           if (p1Detected) {
-            stroke(0, 255, 0); // 초록색
+            fill(30, 80, 40, 220);
+            stroke(100, 255, 150, 255);
             strokeWeight(3);
           } else {
-            stroke(255, 165, 0); // 주황색
+            fill(40, 35, 30, 180);
+            stroke(255, 180, 100, 200);
             strokeWeight(2);
           }
-          noFill();
-          rect(p1X - boxSize/2, p1Y - boxSize/2, boxSize, boxSize);
+          rect(p1X - boxSize/2, p1Y - boxSize/2, boxSize, boxSize, 12);
           noStroke();
           
-          // 플레이어 1 텍스트 (통일된 크기와 색상)
-          textSize(20);
-          fill(255);
-          text("플레이어 1", p1X, p1Y - boxSize/2 - 20);
+          // 플레이어 1 텍스트
+          textSize(22);
+          if (p1Detected) {
+            fill(180, 255, 200);
+          } else {
+            fill(200, 180, 150);
+          }
+          text("플레이어 1", p1X, p1Y - boxSize/2 - 25);
           
           // 플레이어 1 상태
-          textSize(20);
-          fill(255);
+          textSize(18);
           if (p1Detected) {
-            text("인식됨", p1X, p1Y);
+            fill(150, 255, 180);
+            text("인식됨", p1X, p1Y + boxSize/2 + 25);
             if (currentHands.p1_id != -1) {
               drawHandShape(currentHands.p1_id, p1X, p1Y, 50);
             }
           } else {
+            fill(200, 150, 100);
             text("미인식", p1X, p1Y);
           }
           
-          // 양손 모두 인식되었을 때 카운트다운 표시 (통일된 크기와 색상)
+          // 양손 모두 인식되었을 때 카운트다운 표시 - 화면 하단에 배치
           if (p1Detected && p2Detected) {
-            textSize(20);
-            fill(255);
+            // 배경 박스 - 화면 하단에 여유 공간 두고 배치
+            float msgWidth = 500;
+            float msgHeight = 50;
+            float msgY = height - 80; // 화면 하단에서 80px 위
+            
+            fill(0, 0, 0, 180);
+            noStroke();
+            rect(width/2 - msgWidth/2 + 3, msgY - msgHeight/2 + 3, msgWidth, msgHeight, 10);
+            
+            fill(30, 80, 50, 240);
+            stroke(100, 255, 150, 255);
+            strokeWeight(2);
+            rect(width/2 - msgWidth/2, msgY - msgHeight/2, msgWidth, msgHeight, 10);
+            
+            textSize(22);
+            fill(200, 255, 220);
+            textAlign(CENTER, CENTER);
             int elapsed = (int)((millis() - timerStart) / 1000);
             int remaining = 3 - elapsed;
             if (remaining > 0) {
-              text("양손 인식됨 (" + remaining + "초뒤 시작합니다.)", width/2, height/2 + 330);
+              text("양손 인식됨 (" + remaining + "초뒤 시작합니다.)", width/2, msgY);
             } else {
-              text("양손 인식됨 (곧 시작합니다.)", width/2, height/2 + 330);
+              text("양손 인식됨 (곧 시작합니다.)", width/2, msgY);
             }
+            noStroke();
           }
         }
         break;
-      case STATE_RULE:
+      }
+      case STATE_RULE: {
         // 플레이어 준비 상태 확인
         boolean p1_ready = false, p2_ready = false;
         boolean p1_hasInput = false, p2_hasInput = false;
@@ -550,13 +680,19 @@ class GameManager {
           }
         }
         
-        // 제목 표시
-        textSize(32);
-        fill(255);
+        // 제목 표시 (그림자 효과)
+        textSize(40);
+        fill(0, 0, 0, 150);
+        text("이번 게임의 룰", width/2 + 2, 62);
+        fill(255, 255, 255);
+        if (koreanFont != null) {
+          textFont(koreanFont);
+        }
         text("이번 게임의 룰", width/2, 60);
         
         // 설명 문구
-        textSize(20);
+        textSize(22);
+        fill(220, 220, 240);
         text("각 플레이어는 아래 3개 손모양 중 하나를 취하세요.", width/2, 100);
         
         // 상성표 표시 (설명 문구 아래, 충분한 간격)
@@ -567,21 +703,31 @@ class GameManager {
         float p2Y = height/2 + 80;
         float handBoxSize = 120;
         
+        // 플레이어 2 박스 배경 (그림자)
+        fill(0, 0, 0, 120);
+        noStroke();
+        rect(p2X - handBoxSize/2 + 3, p2Y - handBoxSize/2 + 3, handBoxSize, handBoxSize, 12);
+        
         // 테두리 그리기 (개별적으로 준비되었으면 녹색, 아니면 회색)
         if (p2_ready) {
-          stroke(0, 255, 0); // 녹색 테두리
+          fill(30, 50, 80, 220);
+          stroke(100, 180, 255, 255);
           strokeWeight(4);
         } else {
-          stroke(100);
+          fill(25, 25, 30, 200);
+          stroke(100, 100, 120, 180);
           strokeWeight(2);
         }
-        noFill();
-        rect(p2X - handBoxSize/2, p2Y - handBoxSize/2, handBoxSize, handBoxSize);
+        rect(p2X - handBoxSize/2, p2Y - handBoxSize/2, handBoxSize, handBoxSize, 12);
         noStroke();
         
-        textSize(18);
-        fill(255);
-        text("플레이어 2", p2X, p2Y - handBoxSize/2 - 15);
+        textSize(20);
+        if (p2_ready) {
+          fill(180, 220, 255);
+        } else {
+          fill(180, 180, 200);
+        }
+        text("플레이어 2", p2X, p2Y - handBoxSize/2 - 20);
         
         if (currentHands != null && currentHands.p2_id != -1) {
           drawHandShape(currentHands.p2_id, p2X, p2Y, 60);
@@ -603,21 +749,31 @@ class GameManager {
         float p1X = width/2 + 200;
         float p1Y = height/2 + 80;
         
+        // 플레이어 1 박스 배경 (그림자)
+        fill(0, 0, 0, 120);
+        noStroke();
+        rect(p1X - handBoxSize/2 + 3, p1Y - handBoxSize/2 + 3, handBoxSize, handBoxSize, 12);
+        
         // 테두리 그리기 (개별적으로 준비되었으면 녹색, 아니면 회색)
         if (p1_ready) {
-          stroke(0, 255, 0); // 녹색 테두리
+          fill(30, 80, 40, 220);
+          stroke(100, 255, 150, 255);
           strokeWeight(4);
         } else {
-          stroke(100);
+          fill(25, 25, 30, 200);
+          stroke(100, 100, 120, 180);
           strokeWeight(2);
         }
-        noFill();
-        rect(p1X - handBoxSize/2, p1Y - handBoxSize/2, handBoxSize, handBoxSize);
+        rect(p1X - handBoxSize/2, p1Y - handBoxSize/2, handBoxSize, handBoxSize, 12);
         noStroke();
         
-        textSize(18);
-        fill(255);
-        text("플레이어 1", p1X, p1Y - handBoxSize/2 - 15);
+        textSize(20);
+        if (p1_ready) {
+          fill(180, 255, 200);
+        } else {
+          fill(180, 180, 200);
+        }
+        text("플레이어 1", p1X, p1Y - handBoxSize/2 - 20);
         
         if (currentHands != null && currentHands.p1_id != -1) {
           drawHandShape(currentHands.p1_id, p1X, p1Y, 60);
@@ -636,127 +792,295 @@ class GameManager {
         }
         
         // 준비 완료 메시지 또는 타이머 메시지 표시
-        textSize(20);
-        fill(255);
+        float msgBoxWidth = 600;
+        float msgBoxHeight = 50;
+        float msgY = height - 60;
+        
         if (p1_ready && p2_ready) {
-          fill(0, 255, 0);
+          // 배경 박스 (그림자)
+          fill(0, 0, 0, 150);
+          noStroke();
+          rect(width/2 - msgBoxWidth/2 + 3, msgY - msgBoxHeight/2 + 3, msgBoxWidth, msgBoxHeight, 10);
+          
+          // 메인 박스
+          fill(30, 80, 50, 240);
+          stroke(100, 255, 150, 255);
+          strokeWeight(2);
+          rect(width/2 - msgBoxWidth/2, msgY - msgBoxHeight/2, msgBoxWidth, msgBoxHeight, 10);
+          
+          textSize(22);
+          fill(200, 255, 220);
           if (readyStartTime > 0) {
             int elapsed = (int)((millis() - readyStartTime) / 1000);
             int remaining = 3 - elapsed;
             if (remaining > 0) {
-              text("준비 완료! (" + remaining + "초뒤 시작합니다.)", width/2, height - 60);
+              text("준비 완료! (" + remaining + "초뒤 시작합니다.)", width/2, msgY);
             } else {
-              text("준비 완료! (곧 시작합니다.)", width/2, height - 60);
+              text("준비 완료! (곧 시작합니다.)", width/2, msgY);
             }
           } else {
-            text("준비 완료!", width/2, height - 60);
+            text("준비 완료!", width/2, msgY);
           }
+          noStroke();
         } else if (!p1_hasInput && !p2_hasInput && noInputStartTime > 0) {
           // 둘 다 입력이 없을 때만 타이머 표시 (3초 대기 후 20초 카운트다운)
           long elapsedSinceNoInput = millis() - noInputStartTime;
           if (elapsedSinceNoInput >= 3000) {
+            // 배경 박스 (그림자)
+            fill(0, 0, 0, 150);
+            noStroke();
+            rect(width/2 - msgBoxWidth/2 + 3, msgY - msgBoxHeight/2 + 3, msgBoxWidth, msgBoxHeight, 10);
+            
+            // 메인 박스
+            fill(80, 50, 30, 240);
+            stroke(255, 180, 100, 255);
+            strokeWeight(2);
+            rect(width/2 - msgBoxWidth/2, msgY - msgBoxHeight/2, msgBoxWidth, msgBoxHeight, 10);
+            
             // 20초 카운트다운 (3초 대기 후에만 표시)
             long countdownElapsed = elapsedSinceNoInput - 3000;
             int remainingCountdown = 20 - (int)(countdownElapsed / 1000);
-            text("두 플레이어의 입력이 없을시 " + max(0, remainingCountdown) + " 초뒤에 초기화면으로 이동합니다.", width/2, height - 60);
+            textSize(20);
+            fill(255, 220, 180);
+            text("두 플레이어의 입력이 없을시 " + max(0, remainingCountdown) + " 초뒤에 초기화면으로 이동합니다.", width/2, msgY);
+            noStroke();
           }
           // 3초 대기 중에는 메시지 표시 안 함
         }
         break;
-      case STATE_READY:
+      }
+      case STATE_READY: {
         int count = 3 - (int)((millis() - timerStart)/1000);
-        textSize(100);
+        
+        // 카운트다운 숫자 (그림자 효과) - 더 크게
+        textSize(180);
         if (koreanFont != null) {
           textFont(koreanFont);
         }
+        fill(0, 0, 0, 150);
+        text(str(count), width/2 + 4, height/2 + 4);
+        fill(255, 255, 255);
         text(str(count), width/2, height/2);
-        textSize(32);
-        if (koreanFont != null) {
-          textFont(koreanFont);
-        }
-        text("세트 " + currentSet + " / " + MAX_SET, width/2, 50);
+        
+        // 세트 정보 박스
+        float setBoxWidth = 250;
+        float setBoxHeight = 50;
+        fill(0, 0, 0, 150);
+        noStroke();
+        rect(width/2 - setBoxWidth/2 + 2, 48, setBoxWidth, setBoxHeight, 10);
+        
+        fill(40, 50, 70, 240);
+        stroke(150, 180, 220, 200);
+        strokeWeight(2);
+        rect(width/2 - setBoxWidth/2, 46, setBoxWidth, setBoxHeight, 10);
+        
+        textSize(28);
+        fill(220, 240, 255);
+        text("세트 " + currentSet + " / " + MAX_SET, width/2, 71);
+        noStroke();
         break;
-      case STATE_RESULT:
+      }
+      case STATE_RESULT: {
+        // 결과 배경 박스 - 위쪽에 배치
+        float resultBoxWidth = 600;
+        float resultBoxHeight = 120;
+        float resultBoxCenterX = width/2;
+        float resultBoxCenterY = height/2 - 120; // 박스 중심 Y 좌표 (위로 올림)
+        
+        fill(0, 0, 0, 180);
+        noStroke();
+        rect(resultBoxCenterX - resultBoxWidth/2 + 4, resultBoxCenterY - resultBoxHeight/2 + 4, resultBoxWidth, resultBoxHeight, 15);
+        
         // 세트 결과 표시
-        textSize(48);
+        color resultColor;
         if (lastResult.equals("플레이어 1 승리")) {
-          fill(0, 255, 0); // 초록색
+          resultColor = color(100, 255, 150);
+          fill(30, 80, 40, 240);
         } else if (lastResult.equals("플레이어 2 승리")) {
-          fill(0, 0, 255); // 파란색
+          resultColor = color(100, 180, 255);
+          fill(30, 50, 80, 240);
         } else if (lastResult.equals("무효")) {
-          fill(255, 165, 0); // 주황색
+          resultColor = color(255, 180, 100);
+          fill(80, 60, 30, 240);
         } else {
-          fill(255, 255, 0); // 노란색 (무승부)
+          resultColor = color(255, 255, 150);
+          fill(80, 80, 30, 240);
         }
-        text(lastResult, width/2, height/2 - 80);
         
-        // 점수 표시
-        fill(255);
-        textSize(32);
-        text("점수: " + p1_score + " - " + p2_score, width/2, height/2 - 20);
+        stroke(resultColor);
+        strokeWeight(3);
+        rect(resultBoxCenterX - resultBoxWidth/2, resultBoxCenterY - resultBoxHeight/2, resultBoxWidth, resultBoxHeight, 15);
         
-        // 판정 시점의 손모양 표시 (고정, 실시간 업데이트 안됨)
+        // 텍스트 정렬 설정
+        textAlign(CENTER, CENTER);
+        
+        // 결과 텍스트 (박스 상단 부분)
+        textSize(52);
+        fill(0, 0, 0, 150);
+        text(lastResult, resultBoxCenterX + 2, resultBoxCenterY - 25);
+        fill(resultColor);
+        text(lastResult, resultBoxCenterX, resultBoxCenterY - 25);
+        
+        // 점수 표시 (박스 하단 부분)
+        textSize(36);
+        fill(255, 255, 255);
+        text("점수: " + p1_score + " - " + p2_score, resultBoxCenterX, resultBoxCenterY + 25);
+        noStroke();
+        
+        // 판정 시점의 손모양 표시 (고정, 실시간 업데이트 안됨) - 결과 박스와 충분한 간격
         if (resultHands != null) {
+          float resultHandBoxSize = 140;
+          float spacing = 250; // 플레이어 간 간격
+          
+          // 플레이어 2 박스 (왼쪽) - 결과 박스와 충분한 간격 (더 아래로)
+          float p2X = width/2 - spacing;
+          float p2Y = height/2 + 150; // 결과 박스와 간격 띄우기
+          float p2BoxTop = p2Y - resultHandBoxSize/2;
+          float p2BoxCenter = p2Y;
+          float p2BoxBottom = p2Y + resultHandBoxSize/2;
+          
+          fill(0, 0, 0, 120);
+          noStroke();
+          rect(p2X - resultHandBoxSize/2 + 3, p2BoxTop + 3, resultHandBoxSize, resultHandBoxSize, 12);
+          
+          fill(30, 50, 80, 220);
+          stroke(100, 180, 255, 200);
+          strokeWeight(2);
+          rect(p2X - resultHandBoxSize/2, p2BoxTop, resultHandBoxSize, resultHandBoxSize, 12);
+          
+          // 플레이어 2 이름 (박스 위)
+          textAlign(CENTER, CENTER);
           textSize(20);
-          fill(255);
-          // 플레이어 2 (왼쪽)
-          text("플레이어 2", width/2 - 150, height/2 + 60);
+          fill(180, 220, 255);
+          if (koreanFont != null) {
+            textFont(koreanFont);
+          }
+          text("플레이어 2", p2X, p2BoxTop - 20);
+          
+          // 손 모양 (박스 중앙)
           if (resultHands.p2_id != -1) {
-            drawHandShape(resultHands.p2_id, width/2 - 150, height/2 + 100, 50);
-            // 손모양 타입 표시
+            drawHandShape(resultHands.p2_id, p2X, p2BoxCenter, 60);
             String p2Type = getHandType(resultHands.p2_id);
+            // 타입 텍스트 (박스 아래)
+            textSize(18);
             if (p2Type.equals("무효")) {
-              fill(255, 165, 0); // 주황색
+              fill(255, 180, 100);
             } else {
-              fill(255);
+              fill(220, 240, 255);
             }
-            text(p2Type, width/2 - 150, height/2 + 160);
+            text(p2Type, p2X, p2BoxBottom + 25);
           } else {
-            text("인식 안됨", width/2 - 150, height/2 + 100);
+            textSize(16);
+            fill(200, 150, 100);
+            text("인식 안됨", p2X, p2BoxCenter);
           }
           
-          // 플레이어 1 (오른쪽) - hand1이 오른쪽이므로 p1_id를 오른쪽에 표시
-          fill(255);
-          text("플레이어 1", width/2 + 150, height/2 + 60);
-          if (resultHands.p1_id != -1) {
-            drawHandShape(resultHands.p1_id, width/2 + 150, height/2 + 100, 50);
-            // 손모양 타입 표시
-            String p1Type = getHandType(resultHands.p1_id);
-            if (p1Type.equals("무효")) {
-              fill(255, 165, 0); // 주황색
-            } else {
-              fill(255);
-            }
-            text(p1Type, width/2 + 150, height/2 + 160);
-          } else {
-            text("인식 안됨", width/2 + 150, height/2 + 100);
+          // 플레이어 1 박스 (오른쪽) - 결과 박스와 충분한 간격 (더 아래로)
+          float p1X = width/2 + spacing;
+          float p1Y = height/2 + 150; // 결과 박스와 간격 띄우기
+          float p1BoxTop = p1Y - resultHandBoxSize/2;
+          float p1BoxCenter = p1Y;
+          float p1BoxBottom = p1Y + resultHandBoxSize/2;
+          
+          fill(0, 0, 0, 120);
+          noStroke();
+          rect(p1X - resultHandBoxSize/2 + 3, p1BoxTop + 3, resultHandBoxSize, resultHandBoxSize, 12);
+          
+          fill(30, 80, 40, 220);
+          stroke(100, 255, 150, 200);
+          strokeWeight(2);
+          rect(p1X - resultHandBoxSize/2, p1BoxTop, resultHandBoxSize, resultHandBoxSize, 12);
+          
+          // 플레이어 1 이름 (박스 위)
+          textAlign(CENTER, CENTER);
+          textSize(20);
+          fill(180, 255, 200);
+          if (koreanFont != null) {
+            textFont(koreanFont);
           }
+          text("플레이어 1", p1X, p1BoxTop - 20);
+          
+          // 손 모양 (박스 중앙)
+          if (resultHands.p1_id != -1) {
+            drawHandShape(resultHands.p1_id, p1X, p1BoxCenter, 60);
+            String p1Type = getHandType(resultHands.p1_id);
+            // 타입 텍스트 (박스 아래)
+            textSize(18);
+            if (p1Type.equals("무효")) {
+              fill(255, 180, 100);
+            } else {
+              fill(220, 255, 240);
+            }
+            text(p1Type, p1X, p1BoxBottom + 25);
+          } else {
+            textSize(16);
+            fill(200, 150, 100);
+            text("인식 안됨", p1X, p1BoxCenter);
+          }
+          noStroke();
         }
         break;
-      case STATE_FINAL_RESULT:
+      }
+      case STATE_FINAL_RESULT: {
+        // 최종 결과 배경 박스
+        float finalBoxWidth = 700;
+        float finalBoxHeight = 200;
+        float finalBoxCenterX = width/2;
+        float finalBoxCenterY = height/2; // 박스 중심 Y 좌표
+        
+        fill(0, 0, 0, 200);
+        noStroke();
+        rect(finalBoxCenterX - finalBoxWidth/2 + 5, finalBoxCenterY - finalBoxHeight/2 + 5, finalBoxWidth, finalBoxHeight, 20);
+        
+        color finalColor;
+        if (p1_score > p2_score) {
+          finalColor = color(100, 255, 150);
+          fill(30, 80, 40, 250);
+        } else if (p2_score > p1_score) {
+          finalColor = color(100, 180, 255);
+          fill(30, 50, 80, 250);
+        } else {
+          finalColor = color(255, 255, 150);
+          fill(80, 80, 30, 250);
+        }
+        
+        stroke(finalColor);
+        strokeWeight(4);
+        rect(finalBoxCenterX - finalBoxWidth/2, finalBoxCenterY - finalBoxHeight/2, finalBoxWidth, finalBoxHeight, 20);
+        
+        // 텍스트 정렬 설정
+        textAlign(CENTER, CENTER);
+        
         // 최종 결과 표시
-        textSize(64);
         String finalResult = "";
         if (p1_score > p2_score) {
-          fill(0, 255, 0); // 초록색
           finalResult = "플레이어 1의 승리!";
         } else if (p2_score > p1_score) {
-          fill(0, 0, 255); // 파란색
           finalResult = "플레이어 2의 승리!";
         } else {
-          fill(255, 255, 0); // 노란색
           finalResult = "무승부!";
         }
-        text(finalResult, width/2, height/2 - 40);
         
-        // 최종 점수 표시
-        fill(255);
-        textSize(36);
-        text("최종 점수: " + p1_score + " - " + p2_score, width/2, height/2 + 40);
+        // 결과 텍스트 (박스 상단 부분)
+        textSize(72);
+        fill(0, 0, 0, 150);
+        text(finalResult, finalBoxCenterX + 3, finalBoxCenterY - 50);
+        fill(finalColor);
+        if (koreanFont != null) {
+          textFont(koreanFont);
+        }
+        text(finalResult, finalBoxCenterX, finalBoxCenterY - 50);
+        
+        // 최종 점수 표시 (박스 하단 부분)
+        textSize(40);
+        fill(255, 255, 255);
+        text("최종 점수: " + p1_score + " - " + p2_score, finalBoxCenterX, finalBoxCenterY + 50);
         
         // 플레이어 점수도 표시
         drawPlayerScores();
+        noStroke();
         break;
+      }
     }
   }
 }
