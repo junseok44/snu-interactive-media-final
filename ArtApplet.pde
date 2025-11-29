@@ -4,6 +4,13 @@
 
 class ArtApplet extends PApplet {
   
+  // 애니메이션 변수
+  float time = 0;
+  float rotationAngle = 0;
+  
+  // 손모양 파티클들
+  HandParticle[] particles = new HandParticle[32];
+  
   public void settings() {
     // 테스트 시에는 size(800, 600) 등으로 창 모드 사용
     // 실제 전시 시에는 fullScreen(2)로 두 번째 모니터 전체 화면 사용
@@ -14,9 +21,17 @@ class ArtApplet extends PApplet {
   public void setup() {
     background(0);
     noStroke();
+    
+    // 모든 손모양 파티클 초기화
+    for (int i = 0; i < 32; i++) {
+      particles[i] = new HandParticle(i);
+    }
   }
 
   public void draw() {
+    time += 0.01;
+    rotationAngle += 0.002;
+    
     // 전시용 그라데이션 배경
     for (int i = 0; i <= height; i++) {
       float inter = map(i, 0, height, 0, 1);
@@ -26,7 +41,7 @@ class ArtApplet extends PApplet {
     }
     
     // 제목 배경 박스
-    float titleBoxWidth = 500;
+    float titleBoxWidth = 600;
     float titleBoxHeight = 70;
     fill(0, 0, 0, 180);
     noStroke();
@@ -45,112 +60,232 @@ class ArtApplet extends PApplet {
       textFont(koreanFont);
     }
     fill(0, 0, 0, 100);
-    text("상위 3개 손모양", width/2 + 2, 71);
+    text("가위바위보의 진화", width/2 + 2, 71);
     fill(255, 255, 255);
-    text("상위 3개 손모양", width/2, 70);
+    text("가위바위보의 진화", width/2, 70);
     noStroke();
     
-    // 메인 앱의 데이터 매니저에서 상위 3개 종 가져오기
-    HandSpecies[] top3 = data.getTop3();
+    // 모든 손모양 데이터 업데이트 및 배치
+    updateParticles();
     
-    // 상위 3개 손모양을 가로로 배치 (간격 조정)
-    float spacing = width / 4;
-    float startX = spacing;
-    float centerY = height / 2 + 50; // 중앙에서 약간 아래로 이동
-    float handSize = 180; // 손모양 크기 증가
+    // 연결선 그리기 (유사한 점수를 가진 손모양들 연결)
+    drawConnections();
     
-    for (int i = 0; i < 3; i++) {
-      if (top3[i] == null) continue;
-      
-      float x = startX + i * spacing;
-      float cardWidth = 300;
-      float cardHeight = 500;
-      
-      // 카드 배경 (그림자)
-      fill(0, 0, 0, 150);
-      noStroke();
-      rect(x - cardWidth/2 + 4, centerY - cardHeight/2 + 4, cardWidth, cardHeight, 15);
-      
-      // 카드 메인 배경
-      fill(25, 30, 40, 240);
-      stroke(100, 120, 150, 200);
-      strokeWeight(2);
-      rect(x - cardWidth/2, centerY - cardHeight/2, cardWidth, cardHeight, 15);
-      
-      // 순위 배지 배경
-      float badgeSize = 80;
-      color badgeColor;
-      if (i == 0) {
-        badgeColor = color(255, 215, 0); // 금색
-        fill(80, 70, 30, 240);
-      } else if (i == 1) {
-        badgeColor = color(192, 192, 192); // 은색
-        fill(60, 60, 60, 240);
-      } else {
-        badgeColor = color(205, 127, 50); // 동색
-        fill(70, 50, 30, 240);
+    // 모든 손모양 파티클 그리기
+    for (HandParticle p : particles) {
+      p.update();
+      p.display();
+    }
+    
+    // 통계 정보 표시 (우측 하단)
+    drawStatistics();
+  }
+  
+  void updateParticles() {
+    // 나선형 배치 계산
+    float centerX = width / 2;
+    float centerY = height / 2 + 30;
+    float baseRadius = min(width, height) * 0.25;
+    
+    // 점수 기준으로 정렬
+    ArrayList<HandSpecies> sorted = new ArrayList<HandSpecies>();
+    for (HandSpecies s : data.species) {
+      if (s.matches > 0) { // 최소 1번 이상 사용된 것만 표시
+        sorted.add(s);
       }
+    }
+    sorted.sort((s1, s2) -> Float.compare(s2.score, s1.score));
+    
+    // 나선형으로 배치
+    for (int i = 0; i < sorted.size(); i++) {
+      HandSpecies species = sorted.get(i);
+      HandParticle p = particles[species.id];
       
-      ellipse(x, centerY - handSize/2 - 100, badgeSize, badgeSize);
-      stroke(badgeColor);
-      strokeWeight(3);
-      noFill();
-      ellipse(x, centerY - handSize/2 - 100, badgeSize, badgeSize);
+      // 나선 각도 (시간에 따라 회전)
+      float angle = (TWO_PI / sorted.size()) * i + rotationAngle;
+      float radius = baseRadius + i * 8; // 점수 순서대로 바깥쪽으로
       
-      // 순위 배지 텍스트
-      pushStyle();
-      textAlign(CENTER, CENTER);
-      textSize(42);
-      fill(badgeColor);
-      text("#" + (i + 1), x, centerY - handSize/2 - 100);
-      popStyle();
+      // 목표 위치
+      float targetX = centerX + cos(angle) * radius;
+      float targetY = centerY + sin(angle) * radius;
       
-      // 손모양 그리기
-      drawHandShape(top3[i].id, x, centerY, handSize);
+      // 부드러운 이동
+      p.targetX = targetX;
+      p.targetY = targetY;
       
-      // 통계 정보 박스
-      float statBoxWidth = cardWidth - 40;
-      float statBoxHeight = 140;
-      fill(0, 0, 0, 120);
-      noStroke();
-      rect(x - statBoxWidth/2, centerY + handSize/2 + 30, statBoxWidth, statBoxHeight, 10);
+      // 크기: 빈도에 비례
+      float frequency = data.totalGames > 0 ? (float)species.matches / data.totalGames : 0;
+      p.targetSize = map(frequency, 0, 1, 30, 120);
       
-      fill(35, 40, 50, 220);
-      stroke(120, 140, 160, 200);
-      strokeWeight(2);
-      rect(x - statBoxWidth/2, centerY + handSize/2 + 28, statBoxWidth, statBoxHeight, 10);
-      
-      // 통계 정보 표시
-      pushStyle();
-      textAlign(CENTER, CENTER);
-      textSize(26);
-      fill(255, 255, 255);
-      if (koreanFont != null) {
-        textFont(koreanFont);
-      }
-      
-      // 승률
-      float winRate = top3[i].matches > 0 ? (float)top3[i].wins / top3[i].matches * 100 : 0;
-      fill(150, 220, 255);
-      text("승률: " + nf(winRate, 0, 1) + "%", x, centerY + handSize/2 + 55);
-      
-      // 빈도수
-      float frequency = data.totalGames > 0 ? (float)top3[i].matches / data.totalGames * 100 : 0;
-      fill(150, 255, 200);
-      text("빈도: " + nf(frequency, 0, 1) + "%", x, centerY + handSize/2 + 95);
-      
-      // ID
-      textSize(20);
-      fill(180, 180, 200);
-      text("ID: " + top3[i].id, x, centerY + handSize/2 + 135);
-      
-      noStroke();
-      popStyle();
+      // 색상: 승률에 비례
+      float winRate = species.matches > 0 ? (float)species.wins / species.matches : 0;
+      p.updateColor(winRate);
     }
   }
   
-  // 손모양을 시각적으로 그리는 함수 (GameManager와 동일)
-  void drawHandShape(int handId, float x, float y, float size) {
+  void drawConnections() {
+    // 상위 10개 손모양들 간의 연결선 그리기
+    ArrayList<HandSpecies> sorted = new ArrayList<HandSpecies>();
+    for (HandSpecies s : data.species) {
+      if (s.matches > 0) {
+        sorted.add(s);
+      }
+    }
+    sorted.sort((s1, s2) -> Float.compare(s2.score, s1.score));
+    
+    int connectionCount = min(10, sorted.size());
+    
+    for (int i = 0; i < connectionCount; i++) {
+      for (int j = i + 1; j < connectionCount; j++) {
+        HandSpecies s1 = sorted.get(i);
+        HandSpecies s2 = sorted.get(j);
+        HandParticle p1 = particles[s1.id];
+        HandParticle p2 = particles[s2.id];
+        
+        // 점수 차이가 작을수록 강한 연결
+        float scoreDiff = abs(s1.score - s2.score);
+        if (scoreDiff < 0.1) {
+          float alpha = map(scoreDiff, 0, 0.1, 80, 20);
+          stroke(150, 200, 255, alpha);
+          strokeWeight(1);
+          line(p1.x, p1.y, p2.x, p2.y);
+        }
+      }
+    }
+  }
+  
+  void drawStatistics() {
+    // 우측 하단에 통계 정보 표시
+    float boxWidth = 250;
+    float boxHeight = 140; // 높이 증가 (120 -> 140)
+    float boxX = width - boxWidth - 20;
+    float boxY = height - boxHeight - 20;
+    
+    // 배경 박스
+    fill(0, 0, 0, 150);
+    noStroke();
+    rect(boxX + 3, boxY + 3, boxWidth, boxHeight, 10);
+    
+    fill(25, 30, 40, 220);
+    stroke(100, 120, 150, 200);
+    strokeWeight(2);
+    rect(boxX, boxY, boxWidth, boxHeight, 10);
+    
+    // 통계 텍스트
+    pushStyle();
+    textAlign(LEFT, TOP);
+    textSize(18);
+    fill(255, 255, 255);
+    if (koreanFont != null) {
+      textFont(koreanFont);
+    }
+    
+    int activeSpecies = 0;
+    for (HandSpecies s : data.species) {
+      if (s.matches > 0) activeSpecies++;
+    }
+    
+    // 텍스트 간격 조정 (더 넓게)
+    text("활성 손모양: " + activeSpecies + " / 32", boxX + 15, boxY + 15);
+    text("총 게임 수: " + data.totalGames, boxX + 15, boxY + 50);
+    
+    if (data.totalGames > 0) {
+      HandSpecies[] top3 = data.getTop3();
+      if (top3[0] != null && top3[0].matches > 0) {
+        float topWinRate = (float)top3[0].wins / top3[0].matches * 100;
+        text("최고 승률: " + nf(topWinRate, 0, 1) + "%", boxX + 15, boxY + 85);
+      }
+    }
+    
+    popStyle();
+  }
+  
+  // 손모양 파티클 클래스
+  class HandParticle {
+    int handId;
+    float x, y;
+    float targetX, targetY;
+    float size, targetSize;
+    color particleColor;
+    float pulsePhase;
+    
+    HandParticle(int id) {
+      this.handId = id;
+      this.x = width / 2;
+      this.y = height / 2;
+      this.targetX = x;
+      this.targetY = y;
+      this.size = 50;
+      this.targetSize = 50;
+      this.particleColor = color(150, 200, 255);
+      this.pulsePhase = random(TWO_PI);
+    }
+    
+    void update() {
+      // 부드러운 위치 이동
+      x = lerp(x, targetX, 0.1);
+      y = lerp(y, targetY, 0.1);
+      size = lerp(size, targetSize, 0.1);
+      
+      // 펄스 효과
+      pulsePhase += 0.05;
+    }
+    
+    void updateColor(float winRate) {
+      // 승률에 따라 색상 변경
+      // 낮은 승률: 차분한 파란색
+      // 높은 승률: 밝은 금색/주황색
+      if (winRate < 0.3) {
+        particleColor = lerpColor(
+          color(80, 120, 180),
+          color(120, 160, 220),
+          winRate / 0.3
+        );
+      } else if (winRate < 0.6) {
+        particleColor = lerpColor(
+          color(120, 160, 220),
+          color(200, 180, 120),
+          (winRate - 0.3) / 0.3
+        );
+      } else {
+        particleColor = lerpColor(
+          color(200, 180, 120),
+          color(255, 200, 100),
+          (winRate - 0.6) / 0.4
+        );
+      }
+    }
+    
+    void display() {
+      pushMatrix();
+      translate(x, y);
+      
+      // 펄스 효과로 크기 조정
+      float pulseSize = size * (1 + sin(pulsePhase) * 0.1);
+      
+      // 글로우 효과
+      for (int i = 3; i >= 1; i--) {
+        float glowSize = pulseSize * (1 + i * 0.15);
+        color glowColor = color(
+          red(particleColor),
+          green(particleColor),
+          blue(particleColor),
+          30 / i
+        );
+        fill(glowColor);
+        noStroke();
+        ellipse(0, 0, glowSize, glowSize);
+      }
+      
+      // 손모양 그리기 (색상 적용)
+      drawHandShape(handId, 0, 0, pulseSize, particleColor);
+      
+      popMatrix();
+    }
+  }
+  
+  // 손모양을 시각적으로 그리는 함수 (색상 파라미터 추가)
+  void drawHandShape(int handId, float x, float y, float size, color handColor) {
     pushMatrix();
     translate(x, y);
     
@@ -173,7 +308,16 @@ class ArtApplet extends PApplet {
     }
     
     noStroke();
-    fill(255, 220, 200); // 살색
+    // 승률에 따른 색상 적용 (밝기 조정)
+    // RGB에서 밝기 계산: (R*0.299 + G*0.587 + B*0.114) / 255
+    float brightness = (red(handColor) * 0.299 + green(handColor) * 0.587 + blue(handColor) * 0.114) / 255.0;
+    
+    // 기본 손바닥 색상
+    fill(
+      lerp(150, 255, brightness),
+      lerp(180, 220, brightness),
+      lerp(200, 200, brightness)
+    );
     
     // 손가락 길이와 두께
     float[] fingerLengths = {size * 0.15, size * 0.35, size * 0.38, size * 0.35, size * 0.25};
@@ -223,7 +367,12 @@ class ArtApplet extends PApplet {
       translate(thumbBaseX, thumbBaseY);
       rotate(-PI * 0.35);
       
-      fill(255, 220, 200);
+      // brightness 변수 재사용 (이미 위에서 선언됨)
+      fill(
+        lerp(150, 255, brightness),
+        lerp(180, 220, brightness),
+        lerp(200, 200, brightness)
+      );
       float thumbLength = fingerLengths[0];
       float thumbWidth = fingerWidth;
       rect(-thumbWidth/2, 0, thumbWidth, -thumbLength);
@@ -232,14 +381,23 @@ class ArtApplet extends PApplet {
       
       popMatrix();
     } else {
-      fill(255, 200, 180);
+      // brightness 변수 재사용 (이미 위에서 선언됨)
+      fill(
+        lerp(150, 255, brightness),
+        lerp(180, 200, brightness),
+        lerp(180, 180, brightness)
+      );
       ellipse(thumbBaseX, thumbBaseY, fingerWidth * 0.9, fingerWidth * 0.9);
       
       pushMatrix();
       translate(thumbBaseX + fingerWidth * 0.3, thumbBaseY + fingerWidth * 0.4);
       rotate(PI * 0.25);
       
-      fill(255, 200, 180);
+      fill(
+        lerp(150, 255, brightness),
+        lerp(180, 200, brightness),
+        lerp(180, 180, brightness)
+      );
       float foldedThumbLength = fingerLengths[0] * 0.5;
       float foldedThumbWidth = fingerWidth * 0.7;
       rect(-foldedThumbWidth/2, -foldedThumbWidth * 0.2, foldedThumbWidth, foldedThumbLength);
@@ -249,7 +407,12 @@ class ArtApplet extends PApplet {
     }
     
     // 손목
-    fill(255, 220, 200);
+    // brightness 변수 재사용 (이미 위에서 선언됨)
+    fill(
+      lerp(150, 255, brightness),
+      lerp(180, 220, brightness),
+      lerp(200, 200, brightness)
+    );
     rect(-palmWidth * 0.3, size * 0.15 + palmHeight/2, palmWidth * 0.6, size * 0.1);
     
     popMatrix();
